@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Formward Forms
  * Plugin URI:        https://formward.eu/frameworks/wordpress
- * Description:       Add EU-hosted, GDPR-clean contact forms to WordPress with a simple [formward_form] shortcode. Submissions are processed on servers in Sweden. No tracking, no US data transfer.
- * Version:           0.2.1
+ * Description:       Add a contact form with [formward_form] and receive messages in Formward. Optionally view recent submissions in WordPress with a read-only API key.
+ * Version:           0.2.2
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Formward
@@ -257,7 +257,7 @@ function formward_sanitize_app_base( $value ) {
  */
 function formward_settings_section_intro() {
 	echo '<p>' . esc_html__(
-		'Formward is an EU-hosted, GDPR-clean form backend (servers in Sweden). Create a form at formward.eu, copy its Form ID, and paste it below. Then drop the [formward_form] shortcode on any page or post.',
+		'Create a form at formward.eu, paste its Form ID below, then add [formward_form] to a page or post. When a visitor submits the form, their browser sends their name, email address and message directly to the configured endpoint. The API key is optional and only used for the admin screens.',
 		'formward-forms'
 	) . '</p>';
 }
@@ -951,6 +951,7 @@ function formward_render_settings_page() {
 		</form>
 		<hr />
 		<h2><?php esc_html_e( 'Using the shortcode', 'formward-forms' ); ?></h2>
+		<p><?php esc_html_e( 'The shortcode includes a honeypot. If your form requires Cap or Cloudflare Turnstile, link to the hosted form from a WordPress Button block instead. The shortcode cannot complete a CAPTCHA challenge.', 'formward-forms' ); ?></p>
 		<p>
 			<?php
 			echo wp_kses(
@@ -967,6 +968,7 @@ function formward_render_settings_page() {
 			);
 			?>
 		</p>
+		<p><?php esc_html_e( 'Use a relative path to redirect within this site. For an absolute URL, add both this site and the redirect destination to the allowed origins in Formward, including the scheme and any custom port.', 'formward-forms' ); ?></p>
 		<h2><?php esc_html_e( 'Browse your account', 'formward-forms' ); ?></h2>
 		<p>
 			<?php
