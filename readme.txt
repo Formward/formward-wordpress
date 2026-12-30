@@ -1,38 +1,41 @@
 === Formward Forms ===
 Contributors: formward
-Tags: contact form, forms, gdpr, eu hosting, privacy
+Tags: contact form, forms, shortcode, spam protection
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-EU-hosted, GDPR-clean contact forms for WordPress. Submissions are processed on servers in Sweden. No US data transfer, no tracking.
+Add a contact form with a shortcode and receive messages in Formward. Optionally view recent submissions in WordPress.
 
 == Description ==
 
-Formward Forms adds a plug-and-play contact form to your WordPress site, backed by [Formward](https://formward.eu), a European form backend hosted in Sweden.
+Use `[formward_form]` to add a contact form to a page or post. Visitors enter their name, email address and message. You can read the submissions in your Formward dashboard and configure email notifications there.
 
-Drop the `[formward_form]` shortcode on any page or post and it renders an accessible HTML contact form (name, email, message) that posts directly to your Formward endpoint. Your submissions land in the Formward dashboard, with email notifications, spam filtering, and a full export and erasure trail.
+You need a Formward account and a Form ID. The shortcode works without an API key or JavaScript.
 
-**Why Formward**
+**Features**
 
-* **EU data residency.** Form submissions are processed on servers in Sweden. Your data never leaves the EU/EEA.
-* **GDPR-clean by default.** A Data Processing Agreement (DPA) is available, sub-processors are documented, and submitter IPs are hashed on receipt.
-* **AI stays in Europe.** Optional AI enrichment on paid plans runs via Mistral in France.
-* **No lock-in.** The plugin posts to a standard HTML form endpoint. There is no SDK and nothing proprietary in your theme.
+* Use one default Form ID or choose a different form for each page.
+* Customize the submit button, add CSS classes and redirect visitors to a thank-you page.
+* Include a hidden honeypot field to help filter spam.
+* With a read-only API key, administrators can copy form IDs and view recent submissions, including a message preview, status and date.
 
-**What you get**
+== External services ==
 
-* An accessible HTML contact form via the `[formward_form]` shortcode.
-* A built-in honeypot (`_gotcha`) for spam reduction.
-* Optional redirect to your own thank-you page after submit.
-* Per-form overrides: use one default Form ID, or pass a different `id` per shortcode.
-* **Forms list in WP admin.** Paste a read-only API key and the **Formward → Forms** screen lists every form on your account with its Form ID, so you can copy an ID without leaving WordPress.
-* **Submissions viewer.** **Formward → Submissions** shows recent submissions for any form in a sortable WordPress list table (received date, status, and a compact preview of the payload). Read-only: nothing is changed or deleted.
+This plugin connects to [Formward](https://formward.eu) to receive messages, filter spam, store submissions and deliver any notifications you configure.
 
-This plugin is a thin, open-source client. It stores only your Form ID, endpoint base, and an optional read-only API key in the WordPress options table. It does not phone home and adds no tracking scripts.
+**When a visitor submits a form**, their browser sends the name, email address, message, spam trap (`_gotcha`) and optional thank-you URL (`_redirect`) directly to `https://forms.formward.eu/f/{form-id}`. The URL identifies the form. Displaying the shortcode alone makes no request to Formward.
+
+**When an administrator opens Forms or Submissions**, WordPress uses the optional API key to request the list of accessible forms from `https://formward.eu/api/v1/forms`. Submissions also sends the selected Form ID (or the first available ID) to retrieve recent entries. The key is sent in the authorization header of each request. Without a key, the plugin makes no API requests.
+
+WordPress stores the Form ID, server settings and optional key in its options table. The key is never included in the public form. If you change the endpoint or API base URL, the new server receives the corresponding form data or API requests, including the key for API requests. Use only servers you trust.
+
+[Formward Terms of Service](https://formward.eu/terms)
+
+[Formward Privacy Policy](https://formward.eu/privacy)
 
 == Installation ==
 
@@ -40,18 +43,14 @@ This plugin is a thin, open-source client. It stores only your Form ID, endpoint
 2. Upload the `formward-forms` folder to `/wp-content/plugins/`, or install the ZIP from **Plugins → Add New → Upload Plugin**.
 3. Activate **Formward Forms** through the **Plugins** menu in WordPress.
 4. Go to **Settings → Formward** and paste your **Form ID** (leave the endpoint base as the default unless Formward gave you a custom one). Save.
-5. Optional: create a read-only **API key** in your Formward dashboard under **API keys** (scopes `forms:read` and `submissions:read`) and paste it into the **Formward API key** field on the same settings screen. This unlocks the **Formward → Forms** and **Formward → Submissions** admin pages so you can browse your forms and recent submissions inside WordPress.
-6. Add the shortcode `[formward_form]` to any page or post.
+5. Add `[formward_form]` to a Shortcode block. If the form requires Cap or Cloudflare Turnstile, use the hosted page link described below.
+6. To browse submissions in WordPress, use a Formward plan with API access. Create a key with only the `forms:read` and `submissions:read` scopes and save it under **Settings → Formward**. Open **Formward → Forms** or **Formward → Submissions**.
 
 == Frequently Asked Questions ==
 
 = Where do submissions go? =
 
-To your Formward dashboard. The form posts to `https://forms.formward.eu/f/<your-form-id>`. You configure email notifications, webhooks, and exports inside Formward.
-
-= Where is my data stored? =
-
-On Formward's servers in Sweden. Form-submission data is designed to stay within the EU/EEA. A DPA is available on request from privacy@formward.eu.
+Visitors submit directly to the configured Formward endpoint. The plugin does not keep a local copy of submissions. Review your notification and webhook settings in Formward to see where messages are forwarded.
 
 = How do I use a different form on a specific page? =
 
@@ -59,7 +58,11 @@ Pass the `id` attribute: `[formward_form id="abc123"]`. It overrides the default
 
 = Can I redirect visitors to a thank-you page after they submit? =
 
-Yes. Add `redirect_url`: `[formward_form redirect_url="/thank-you"]`. The plugin maps it to Formward's hidden `_redirect` field.
+Use `[formward_form redirect_url="/thank-you"]` for a page on your site. For an absolute URL, include both your WordPress site origin and the redirect destination origin in the form's allowed origins in Formward. The scheme, hostname and port must match.
+
+= Can I use a CAPTCHA-protected form? =
+
+The shortcode only renders a honeypot. It cannot supply the tokens required by Cap or Cloudflare Turnstile. Enable the hosted form in Formward and paste its share URL into a WordPress Button block. For Turnstile, check that the site key allows the hosted page's hostname.
 
 = Can I change the submit button label? =
 
@@ -67,13 +70,17 @@ Yes: `[formward_form button="Get in touch"]`.
 
 = Do I need an account? =
 
-Yes, a free Formward account. The free plan includes 100 submissions per month. Paid plans (Personal, Professional, Business) add higher limits, file uploads, and AI enrichment.
+Yes. A free Formward account is enough to use the shortcode. Only the optional admin views require API access.
 
 = Is there any tracking or third-party JavaScript? =
 
 No. The plugin outputs a plain HTML form. There are no analytics or marketing scripts.
 
 == Changelog ==
+
+= 0.2.2 =
+* Documented the Formward service, data sent on submission and optional admin requests, with links to the terms and privacy policy.
+* Clarified the setup for redirects and forms that require CAPTCHA.
 
 = 0.2.1 =
 * Text domain is now formward-forms, matching the plugin slug in the WordPress.org directory.
@@ -97,7 +104,7 @@ No. The plugin outputs a plain HTML form. There are no analytics or marketing sc
 == Upgrade Notice ==
 
 = 0.2.1 =
-First WordPress.org release. The main plugin file is now formward-forms.php. If you installed 0.2.0 by hand from GitHub, deactivate and delete that copy before installing 0.2.1, then reactivate; WordPress does not remap a renamed main file on upgrade. Settings and the shortcode are unchanged.
+The main plugin file is now formward-forms.php. If you installed 0.2.0 by hand from GitHub, deactivate and delete that copy before installing the new version, then reactivate. Settings and the shortcode are unchanged.
 
 = 0.2.0 =
 Adds an optional read-only API key so you can browse your forms and recent submissions inside WP admin. The shortcode is unchanged.
